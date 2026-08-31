@@ -1,0 +1,350 @@
+系统开发工具基础·每周课上实验检查题
+系统开发工具基础
+每周课上实验检查题
+4周 · 每周4题 · 每题12—15分钟
+2026年8月
+
+=== 第 2 页 ===
+第 1 周 2026 年 8 月 24 日（周一，第 5—8 节）
+授课内容：课程概览 + Shell 入门；Version Control and Git；LaTeX 文档编辑
+
+第 1 题 含空格文件名的批量整理
+主题：Shell 基础与文件系统 建议用时：12—15分钟
+在当前目录新建 q01，并完全使用命令行完成下列任务。
+
+题目要求
+• 创建 input/docs 和 input/tmp；创建 input/docs/notes one.txt（内容为alpha和beta两行）、
+input/docs/.secret.txt（内容为hidden）、input/tmp/empty.txt（空文件）以及 input/run.log（任意两
+行日志）。
+• 显示q01的绝对路径，并以长格式列出input下全部项目，包含隐藏文件。
+• 把input下所有.txt文件复制到work/<学号>/，保留相对目录结构并正确处理名称中的空格。
+• 将复制后的目录权限设为750、普通文件权限设为640；生成inventory.txt，列出相对路径和字节数。
+
+第 2 题 随机访问日志统计
+主题：Shell 管道与文本处理 建议用时：12—15分钟
+在 q02 中创建 access.csv，并使用下方给定数据完成日志统计。
+
+给定内容
+timestamp,user,path,status,latency_ms
+09:00:01,alice,/api/users,200,120
+09:00:02,bob,/api/orders,500,310
+09:00:03,alice,/api/users,503,180
+09:00:04,carol,/login,500,90
+09:00:05,bob,/api/orders,502,260
+09:00:06,dave,/health,200,20
+09:00:07,alice,/api/orders,500,420
+09:00:08,carol,/api/users,500,150
+
+题目要求
+• 编写 analyze.sh，接收一个CSV文件路径；文件不存在时将错误写入stderr并返回非零退出码。
+• 使用Shell管道以及awk、sort、head等工具，输出HTTP 5xx数量最多的前2个path；按次数降序，次数
+相同时按path字典序。
+• 输出全部数据行的平均latency_ms，保留两位小数；表头不得计入。
+• 分别对access.csv和一个不存在的文件运行脚本；不得使用Python、电子表格或手工统计。
+
+=== 第 3 页 ===
+第 3 题 制造、解决并解释一次合并冲突
+主题：Version Control and Git 建议用时：12—15分钟
+在 q03 中从零创建一个Git仓库，并主动制造、解决一次合并冲突。
+
+题目要求
+• 初始化仓库，在main创建config.txt，内容为mode=normal，并完成初始提交。
+• 创建feature-a，把内容改为mode=safe并提交；从初始main创建feature-b，把内容改为mode=fast并
+提交。
+• 回到main，先合并feature-a，再合并feature-b；解决冲突时保留mode=safe，并另加一行
+note=reviewed。
+• 确认工作区干净，运行 git log --all--graph --decorate --oneline查看历史。
+
+第 4 题 修复并构建一页技术说明
+主题：LaTeX 文档编辑 建议用时：12—15分钟
+将下方模板保存为 q04/report.tex，补全内容并从命令行构建PDF。
+
+给定内容
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\title{Tool Report}
+\author{姓名—学号}
+\maketitle
+\section{Result}
+% 在此加入公式、表格及正文引用
+\end{document}
+
+题目要求
+• 加入一个带编号和label的公式，并在正文中使用ref或eqref引用。
+• 加入一个2行2列表格，设置caption和label，并在正文中引用该表。
+• 使用 latexmk -pdf -halt-on-error或 tectonic 生成report.pdf。
+• 确认PDF能打开，且交叉引用不显示"??"。
+
+=== 第 4 页 ===
+第 2 周 2026 年 8 月 31 日（周一，第 5—8 节）
+授课内容：命令行环境；开发环境与工具；Debugging and Profiling
+
+第 5 题 控制一个可清理的后台任务
+主题：命令行环境：进程、信号与任务控制 建议用时：12—15分钟
+将下方脚本保存为 q05/worker.sh，再完成任务控制。
+
+给定内容
+#!/usr/bin/env bash
+trap 'echo CLEAN_EXIT >> cleanup.log; exit 0' TERM INT
+n=0
+while true; do
+echo "$n"
+n=$((n+1))
+sleep 1
+done
+
+题目要求
+• 赋予脚本执行权限，在前台启动，并把stdout、stderr分别写入stdout.log、stderr.log。
+• 使用Ctrl-Z挂起任务，再用bg让它在后台继续；使用jobs确认状态。
+• 使用jobs -p或等价方式取得PID，不得手工抄写PID；发送SIGTERM并等待任务结束。
+• 确认cleanup.log中出现CLEAN_EXIT，且任务已经退出；禁止使用kill -9。
+
+第 6 题 语义重构与本地开发反馈
+主题：开发环境与工具 建议用时：12—15分钟
+在 q06 中按照给定代码创建三个Python文件，并使用编辑器语言服务器完成一次语义重构。
+
+给定内容
+# math_utils.py
+def total_price(price: float, count: int) -> float:
+    return price * count
+
+# app.py
+from math_utils import total_price
+print(total_price(12.5, 4))
+
+# test_math_utils.py
+from math_utils import total_price
+def test_total_price():
+    assert total_price(12.5, 4) == 50.0
+
+=== 第 5 页 ===
+题目要求
+• 在已配置好Python、pytest和ruff的课程环境中打开q06，并启用Python语言服务器。
+• 分别演示跳转到定义和查找引用。
+• 使用"重命名符号"把total_price改为calculate_total，保证定义和所有代码引用同步改变。
+• 在app.py中临时加入未使用的import os，用ruff发现并删除；最后运行ruff和pytest并保证通过。
+
+第 7 题 用调试器定位归并排序缺陷
+主题：Debugging 建议用时：12—15分钟
+将下列存在缺陷的归并排序代码保存为 q07/merge_sort.py，再使用调试器定位并修复。
+
+给定内容
+def merge(left, right):
+    result = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            result.append(left[i]); i += 1
+        else:
+            result.append(right[i]); j += 1  # 此处存在缺陷
+    return result + left[i:] + right[j:]
+
+def merge_sort(a):
+    if len(a) <= 1: return a
+    m = len(a) // 2
+    return merge(merge_sort(a[:m]), merge_sort(a[m:]))
+
+print(merge_sort([3, 1, 4, 1, 5, 9, 2, 6]))
+
+题目要求
+• 先运行给定输入，确认结果错误或出现异常。
+• 使用pdb、IDE debugger或等价调试器，在merge中设置断点并观察i、j、left[i]、right[j]。
+• 完成最小修复，不得用sorted替换归并排序。
+• 使用pytest增加两个测试：给定输入和含重复元素的列表；保证测试通过。
+
+第 8 题 先测量，再优化慢速词频程序
+主题：Profiling 建议用时：12—15分钟
+在 q08 中创建可重复生成的词表和故意低效的去重程序，再使用性能分析工具优化。
+
+给定内容
+# generate_words.py
+import random
+
+=== 第 6 页 ===
+random.seed(20260831)
+vocab = [f"w{i}" for i in range(1000)]
+with open("words.txt", "w", encoding="utf-8") as f:
+    f.write(" ".join(random.choice(vocab) for _ in range(30000)))
+
+# wordfreq.py
+words = open("words.txt", encoding="utf-8").read().split()
+unique = []
+for word in words:
+    if word not in unique:
+        unique.append(word)
+print("count=", len(unique))
+
+题目要求
+• 生成words.txt，使用time运行原程序2次并记录耗时。
+• 使用 cProfile-s cumulative 运行一次，找出主要耗时位置。
+• 在不改变最终count的前提下优化程序；不得写死1000。
+• 使用相同输入再运行2次，计算优化前后中位数和加速比。
+
+=== 第 7 页 ===
+第 3 周 2026 年 9 月 7 日（周一，第 5—8 节）
+授课内容：Packaging and Shipping Code；智能体编程；不止于代码；Python 与 PyTorch
+
+第 9 题 从源码构建并在干净环境安装 Wheel
+主题：Packaging and Shipping Code 建议用时：12—15分钟
+在 q09 中按给定内容创建一个最小Python命令行包，并验证wheel安装。
+
+给定内容
+# src/greetlab/cli.py
+import argparse
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--name", required=True)
+    a = p.parse_args()
+    print(f"Hello, {a.name}!")
+
+# pyproject.toml
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "greetlab-学号"
+version = "0.1.0"
+[project.scripts]
+sdt-greet = "greetlab.cli:main"
+
+题目要求
+• 创建src/greetlab/__init__.py、给定的cli.py和pyproject.toml，并把"学号"替换为自己的学号。
+• 在已安装build工具的课程环境中运行 python -mbuild，生成wheel。
+• 新建一个干净虚拟环境，只从生成的wheel安装。
+• 切换到q09之外运行 sdt-greet --name <学号>，确认输出正确。
+
+第 10 题 让编程智能体进入可验证的修复循环
+主题：智能体编程 建议用时：12—15分钟
+复用第9题的greetlab包，使用编程智能体完成一个小型测试驱动修复。
+
+题目要求
+• 复制q09为q10，添加一个失败测试：当name只含空白字符时，main应以SystemExit(2)结束。
+• 先运行测试确认失败，再向编程智能体说明目标、约束和测试命令，要求它修改实现并运行测试。
+• 人工检查diff，撤销无关修改，并再次运行测试。
+
+=== 第 8 页 ===
+• 在ai_log.md中用不超过5行记录核心提示、智能体改动和人工验证。
+
+第 11 题 把"无法处理"的协作材料改成可执行信息
+主题：不止于代码 建议用时：12—15分钟
+围绕"空姓名仍输出问候语"这一缺陷，改写下面三段质量较差的协作材料。
+
+给定内容
+Issue：Windows上运行不了，尽快修复。
+提交信息：fix bug
+评审意见：这里写得不好，重写。
+已知事实：运行 sdt-greet --name " " 时仍输出 Hello, !，并以0退出。
+
+题目要求
+• 在communication.md中重写Issue，包含环境、复现命令、期望结果和实际结果；未知信息写"待确
+认"。
+• 重写提交信息：标题使用祈使语气，正文说明问题和解决方案。
+• 重写评审意见：指出具体行为、风险和建议动作，并标注Blocking、Suggestion或Nit。
+• 全文控制在400字以内，保持专业、简洁。
+
+第 12 题 修复一个可复现的线性回归训练循环
+主题：Python 与 PyTorch 建议用时：12—15分钟
+将下方代码保存为 q12/train.py，补全TODO并完成一次PyTorch CPU训练。
+
+给定内容
+import torch
+from torch import nn
+
+torch.manual_seed(20260907)
+x = torch.linspace(-1, 1, 101).reshape(-1, 1)
+y = 3 * x - 1
+
+model = nn.Linear(1, 1)
+loss_fn = nn.MSELoss()
+opt = torch.optim.SGD(model.parameters(), lr=0.1)
+
+for _ in range(200):
+    pred = model(x)
+    loss = loss_fn(pred, y)
+    # TODO：清空梯度、反向传播、更新参数
+
+# TODO：进入评估模式并在no_grad中打印最终损失、weight和bias
+
+题目要求
+• 补全训练循环，正确调用zero_grad、backward和step。
+• 训练后调用model.eval()，并在torch.no_grad()中计算最终损失。
+• 打印最终损失、weight和bias；最终损失应小于0.001。
+• 不得直接把weight和bias赋值为3和−1。
+
+=== 第 10 页 ===
+第 4 周 2026 年 9 月 14 日（周一，第 5—8 节）
+授课内容：代码质量；元编程；大杂烩；课堂综合测试
+
+第 13 题 建立可执行的本地质量门禁
+主题：代码质量 建议用时：12—15分钟
+复用第10题完成的greetlab包，在 q13 中建立一个轻量本地质量检查。
+
+题目要求
+• 复制q10为q13；在pyproject.toml中加入ruff和pytest的最小配置。
+• 补充一个正常姓名测试和一个空白姓名测试，每个测试包含有效断言。
+• 运行 ruffformat、ruff check和 pytest，修复全部问题，不得全局忽略规则。
+• 编写check.sh，依次执行 ruffformat --check、ruff check和 pytest；运行并保证返回0。
+
+第 14 题 让 Make 只重建真正受影响的产物
+主题：元编程：构建系统 建议用时：12—15分钟
+在 q14 中按给定内容创建三个源文件，只需完成Makefile。
+
+给定内容
+# data.csv
+name,value
+alpha,2
+beta,3
+gamma,5
+
+# stats.py
+import csv
+with open("data.csv") as f:
+    total = sum(int(r["value"]) for r in csv.DictReader(f))
+open("stats.txt", "w").write(str(total))
+
+# build_report.py
+text = open("report.md").read()
+total = open("stats.txt").read()
+open("report.txt", "w").write(f"{text}\nTotal: {total}\n")
+
+# report.md
+# Data Report
+
+题目要求
+• 创建给定的data.csv、stats.py、build_report.py和report.md。
+• 编写Makefile，包含all、stats.txt、report.txt和clean；准确列出数据文件、脚本和中间产物依赖，并把
+all、clean声明为.PHONY。
+• 验证首次make生成两个产物；第二次无改动时不执行配方。
+• touch data.csv后再次make，确认stats.txt和report.txt重新生成；clean只删除生成物。
+
+=== 第 11 页 ===
+第 15 题 把本地 API 数据转换为可读报告
+主题：大杂烩：API、jq、CLI约定与Markdown 建议用时：12—15分钟
+在 q15 中创建给定JSON和本地HTTP服务，再用curl与jq生成简短Markdown报告。
+
+给定内容
+[
+  {"name":"alpha","status":"active","downloads":120,"version":"1.2.0"},
+  {"name":"beta","status":"inactive","downloads":900,"version":"2.0.0"},
+  {"name":"gamma","status":"active","downloads":450,"version":"1.5.1"},
+  {"name":"delta","status":"active","downloads":450,"version":"0.9.0"},
+  {"name":"epsilon","status":"active","downloads":80,"version":"3.1.0"}
+]
+
+题目要求
+• 把给定JSON保存为packages.json，并在q15目录运行 python-m http.server 8000。
+• 使用 curl-fsS 获取 http://127.0.0.1:8000/packages.json。
+• 使用jq筛选status为active且downloads不少于100的记录，并按downloads降序、name升序排列。
+• 编写api_report.sh，把结果生成summary.md，包含标题和name/version/downloads三列表格。
+
+第 16 题 修复并交付一个陌生的小型工具仓库
+主题：课堂综合测试 建议用时：12—15分钟
+复用第13题的项目，在 q16 中完成一次15分钟综合检查。
+
+题目要求
+• 复制q13为q16并初始化/继续使用Git。
+• 把问候语实现临时改成始终返回字面量Hello, name!，运行check.sh确认测试失败；随后定位并修复。
+• 编写最小Makefile，包含check、build和clean；check调用check.sh，build生成wheel。
+• 运行make check和makebuild，计算wheel的SHA-256，并把最终改动提交为一个内容聚焦的Git提
+交。
