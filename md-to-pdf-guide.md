@@ -42,7 +42,8 @@ md2pdf --help
 
 ### 步骤2：执行转换命令
 
-项目中每次渲染实验报告都用同一条命令，**关键参数是 `--font "Microsoft YaHei"`**：
+项目中每次渲染实验报告都用同一条命令，**且必须在项目根目录执行**（这样 md2pdf
+会自动加载根目录的 `md2pdf.toml` 和 `theme.css`，见第五节）：
 
 ```bash
 # 转换到指定 PDF 路径（本项目必须 -o，因为目标目录/文件名不同）
@@ -58,6 +59,11 @@ E:\Python\Scripts\md2pdf.exe convert "ReportSource\实验报告_第6题.md" \
 - `convert`：子命令，表示执行 Markdown→PDF 转换。
 - 两个路径都要用双引号包（含中文文件名）。
 - `--font "Microsoft YaHei"`：**指定中文字体，防止乱码**（详见第五节，本项目必填）。
+- **务必在项目根目录执行**：md2pdf 会从当前目录自动加载 `md2pdf.toml`
+  （配置了 `font_family`、`code_style`、`[theme].css = ["theme.css"]`）。
+  漏掉 `theme.css` 会导致代码块空白/缺字，见第六节。
+- 命令行加 `--font "Microsoft YaHei"` 是为了显式兜底；
+  若已配置在 toml 里，这一个参数也可省略（CLI 优先于配置文件）。
 
 ### 步骤3：确认转换结果
 
@@ -67,7 +73,13 @@ E:\Python\Scripts\md2pdf.exe convert "ReportSource\实验报告_第6题.md" \
 dir "Report\实验报告_第6题.pdf"
 ```
 
-能列出文件即成功。随后可用阅读器打开检查中文是否正常、排版是否完整（表格、代码块、标题层级）。
+能列出文件即成功。随后可用阅读器打开检查三件事：
+1. 中文是否正常、无乱码；
+2. 代码块内容是否完整可见（字体 + 配色，详见第六节）；
+3. 排版是否完整（表格、标题层级、目录）。
+
+> 自动化体检（可选）——用 PyMuPDF 检查字体与代码块配色，可运行附在文档末尾的
+> `verify_pdf.py`（见「附：渲染自检脚本」）。
 
 ### 步骤4：随 git 一并提交
 
@@ -94,8 +106,11 @@ for /f "tokens=*" %f in ('dir /b ReportSource\*.md') do (
 )
 ```
 
-> 在 cmd 批处理中 `%~nf` 取不含扩展名的文件名。也可先用 `md2pdf init` 生成
-> `md2pdf.toml`，在 `[theme].font_family` 写入 `"Microsoft YaHei"`，之后省略 `--font`。
+> 在 cmd 批处理中 `%~nf` 取不含扩展名的文件名。本项目根目录已配置
+> `md2pdf.toml`（含 `[theme].font_family = "Microsoft YaHei"`），
+> 且 `[theme].css = ["theme.css"]` 已解决代码块渲染问题，因此循环中可省略
+> `--font "Microsoft YaHei"`（保留也无害）。批量转换同样必须在项目根目录执行，
+> 才会加载该配置（详见第五、六节）。
 
 ---
 
@@ -122,7 +137,99 @@ md2pdf convert 输入.md -o 输出.pdf --font "Microsoft YaHei"
 
 ---
 
-## 六、本项目实际使用结论
+## 六、代码块渲染问题（空白/大面积缺字）——本项目踩过的坑
+
+### 现象
+PDF 中**正文正常，但代码块里字符大面积缺失/空白，仅个别字符可见**。
+
+### 原因（两个独立缺陷叠加，须同时排查）
+
+#### 缺陷A：等宽字体 range 依赖系统字体，找不到即退化为 Type3
+内置主题把代码字体的 CSS 变量写成：
+`--md2pdf-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", "Noto Sans Mono CJK TC", "Sarasa Mono TC", monospace;`
+
+本机这些字体大多没装；即使装了（如 Cascadia Code 为可变字体），Chromium 打印时
+也可能嵌入失败。最终 Chromium 用 Type3 点阵字体兜底，内嵌字形数据为空，
+阅读器里表现为"代码块空白/缺字"。
+
+**判断**：用 PyMuPDF 查看 PDF 内嵌字体，代码块区出现 `/Subtype /Type3`
+（`basefont` 为空、无 `FontFile2`）即为缺陷A。
+
+#### 缺陷B：monokai 配色画在浅色面板上 → 白字白底
+`code_style = "monokai"` 是**深色面板**配色方案（前景 `#f8f8f2` 近白、
+背景 `#272822` 深灰）。但内置主题把 `pre` 背景设为浅色
+`--md2pdf-code-bg = #f6f8fa`，**且未覆盖前景色**。结果代码字符以近白色画在
+近白色背景上，肉眼几乎不可见——恰好表现为"大量缺字、只有带高亮色的 token
+（绿色 `printf`、黄色字符串等）隐约可见"。
+
+**判断**：用 PyMuPDF 提取代码行 span 颜色，若普遍为 `rgb(248,248,242)`
+（monokai 前景）而代码块背景是浅色，即为缺陷B。
+
+### 根治办法：项目根的 `theme.css` + `md2pdf.toml`
+
+项目根目录已备好两个文件，**缺一不可**：
+
+`md2pdf.toml`：
+```toml
+[output]
+page_size = "A4"
+margin = "20mm"
+
+[theme]
+font_family = "Microsoft YaHei"
+code_style = "monokai"
+css = ["theme.css"]
+
+[features]
+toc = true
+```
+
+`theme.css`（同时解决缺陷A 和缺陷B）：
+```css
+/* md2pdf 主题覆盖（本地 Windows 专用） */
+:root {
+  --md2pdf-mono: "Consolas", "Courier New", "Microsoft YaHei", monospace;
+}
+code, kbd, samp {
+  font-family: var(--md2pdf-mono);
+}
+pre.highlight {
+  background: #272822;   /* monokai 深色面板，防止白字白底 */
+  color: #f8f8f2;
+}
+pre.highlight code {
+  color: inherit;
+}
+pre.highlight, pre:not(.mermaid) {
+  border-color: #272822;
+}
+```
+
+要点：
+- 缺陷A 靠 `--md2pdf-mono` 覆盖为**本机已安装的静态等宽字体** `Consolas`
+  （Cascadia Code 虽是微软字体且可能已装，但可变字体会被 Chromium 嵌入失败，
+  慎用；Consolas / Courier New 为静态 TrueType，稳定可内嵌）。
+- 缺陷B 靠把 `pre.highlight` 背景恢复为 monokai 原始深色 `#272822`。
+  备选方案：把 `code_style` 改成浅色风格（如 `default`），前景变深色后
+  也能在浅色面板上显示；若改风格，`pre.highlight` 的覆盖就不需要了。
+- 重新生成命令不变，但**必须在项目根目录跑**，确保 toml 的
+  `css = ["theme.css"]` 被加载。
+
+### 验证
+1. 阅读器打开代码块：深色面板上浅色代码清晰可读。
+2. 自动化体检（推荐每次渲染后跑一遍）：
+
+```bash
+set PYTHONIOENCODING=utf-8
+python verify_pdf.py "Report\实验报告_第6题.pdf"
+```
+
+输出 `Type3 fonts: 0`、代码块区域存在明显的深浅对比即为通过。
+脚本见文末「附：渲染自检脚本」。
+
+---
+
+## 七、本项目实际使用结论
 
 1. 每份实验报告都写在 `ReportSource\实验报告_第X题.md`（或 `实验报告_课后练习X.md`）。
 2. 用 `md2pdf convert ... --font "Microsoft YaHei"` 渲染到 `Report\` 同名 PDF。
@@ -131,7 +238,78 @@ md2pdf convert 输入.md -o 输出.pdf --font "Microsoft YaHei"
 
 ---
 
+## 附：渲染自检脚本
+
+把以下内容保存为项目根的 `verify_pdf.py`（已安装 `pymupdf` 环境），
+每次渲染后运行可自动排查第六节的两个缺陷：
+
+```python
+# -*- coding: utf-8 -*-
+"""md2pdf 输出自检：排查代码块 Type3 字体退化与白字白底问题。
+
+用法：python verify_pdf.py "Report\\xxx.pdf"
+通过标准：Type3 字体为 0，且所有近白前景的代码字符都落在深色面板上。
+"""
+import sys
+import pymupdf
+
+path = sys.argv[1] if len(sys.argv) > 1 else "Report/report_q01.pdf"
+d = pymupdf.open(path)
+
+# 缺陷A：Type3 点阵字体（无内嵌字形数据→代码块空白）
+type3 = 0
+for p in d:
+    for f in p.get_fonts():
+        if f[1] == "Type3":
+            type3 += 1
+print("Type3 fonts:", type3)
+
+# 缺陷B：monokai 近白前景画在浅色面板上（白字白底→字符不可见）
+DPI = 150
+checked = 0
+bad = 0
+for i, p in enumerate(d):
+    pix = p.get_pixmap(dpi=DPI)
+    w, h, n = pix.width, pix.height, pix.n
+    s = pix.samples
+    data = p.get_text("dict")
+    for blk in data["blocks"]:
+        if blk["type"] != 0:
+            continue
+        for line in blk["lines"]:
+            for sp in line["spans"]:
+                if not sp["text"].strip():
+                    continue
+                c = int(sp.get("color", 0))
+                r, g, b = (c >> 16) & 255, (c >> 8) & 255, c & 255
+                if sp["font"] == "Consolas" and min(r, g, b) > 180:
+                    # 该 span 是近白前景（monokai 前景 #f8f8f2），
+                    # 在字形上方 4pt 采样面板背景，判断是否为浅色。
+                    checked += 1
+                    x0, y0, x1, y1 = sp["bbox"]
+                    px = int((x0 + 3) * DPI / 72.0)
+                    py = int((y0 - 4) * DPI / 72.0)
+                    if not (0 <= px < w and 0 <= py < h):
+                        continue
+                    o = (py * w + px) * n
+                    blum = (s[o] + s[o + 1] + s[o + 2]) / 3.0
+                    if blum > 150:
+                        bad += 1
+
+print("near-white code spans checked:", checked, "| on light background:", bad)
+if type3 or bad:
+    sys.exit("FAIL: 请检查 md2pdf.toml 是否加载 theme.css（见指南第六节）")
+print("OK")
+```
+
+要点：`min(r,g,b) > 180` 用于识别接近白色的前景（monokai 前景为
+`rgb(248,248,242)`），其背景应为深色 `#272822`；若同时检测到 Type3，
+说明字体栈未正确覆盖。
+
+---
+
 ## 参考
 
 - 工具：`md-to-pdf-cli`（`https://github.com/Suyw-0123/md-to-pdf-cli`）
 - 底层：Playwright + Chromium 打印渲染
+- 自检：PyMuPDF（pymupdf）

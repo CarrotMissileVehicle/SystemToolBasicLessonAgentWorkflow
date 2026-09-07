@@ -2,9 +2,9 @@
 
 ## 远程服务器信息
 
-- **Host:** ...
-- **Username:** ...
-- **Password:** ...
+- **Host:** 192.168.79.130
+- **Username:** joe
+- **Password:** Zyj@070505
 
 ## 目录结构
 

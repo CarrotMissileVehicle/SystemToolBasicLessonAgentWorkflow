@@ -1,0 +1,11 @@
+[output]
+page_size = "A4"
+margin = "20mm"
+
+[theme]
+font_family = "Microsoft YaHei"
+code_style = "monokai"
+css = ["theme.css"]
+
+[features]
+toc = true

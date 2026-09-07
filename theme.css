@@ -1,0 +1,27 @@
+/* md2pdf 主题覆盖（本地 Windows 专用）
+ * 内置主题 --md2pdf-mono 默认为 JetBrains Mono / Fira Code / Cascadia Code ...
+ * 本机未安装或不适用，Chromium 打印时退化为 Type3 点阵字体，导致代码块出现大面积空白。
+ * 覆盖为本机存在的静态等宽字体 Consolas + 中文兜底 Microsoft YaHei。
+ */
+:root {
+  --md2pdf-mono: "Consolas", "Courier New", "Microsoft YaHei", monospace;
+}
+
+code, kbd, samp {
+  font-family: var(--md2pdf-mono);
+}
+
+/* 代码块配色：Pygments monokai 是深色面板配色（前景 #f8f8f2），
+ * 但内置主题把 pre 背景设为浅色 --md2pdf-code-bg (#f6f8fa)，
+ * 导致近白前景叠加在近白背景上，代码字符几乎不可见。
+ * 回退为 monokai 原始深色面板，保证对比度。 */
+pre.highlight {
+  background: #272822;
+  color: #f8f8f2;
+}
+pre.highlight code {
+  color: inherit;
+}
+pre.highlight, pre:not(.mermaid) {
+  border-color: #272822;
+}
